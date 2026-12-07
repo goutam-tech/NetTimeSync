@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # NetTimeSync - Complete Project Files
 
 ## Overview
@@ -178,3 +179,7 @@ All timestamps are 64-bit NTP format (1900 epoch, 32-bit seconds + 32-bit fracti
 - **Proportional slew**: Gradually corrects offset toward zero; rate depends on delay and polling interval
 - **ANSI escape codes**: `\033[2J\033[H` for screen clear, `\033[H` for cursor home
 - **Packed struct**: `#pragma pack(push, 1)` ensures 48-byte NtpPacket matching RFC 5905
+=======
+# NetTimeSync
+Zero-dependency C++17 RFC 5905 Network Time Protocol (NTP) client, Stratum-2 server, and interactive terminal drift observability dashboard.
+>>>>>>> 3222385d22ab7aca80f340b369260ed27abe2f8e07ff62865e59d4f3730797e4
