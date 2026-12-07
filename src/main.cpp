@@ -16,6 +16,7 @@
 #include <deque>
 #include <cstring>
 #include <iomanip>
+#include <fstream>
 #include <unistd.h>
 
 #if defined(_WIN32) || defined(__WIN32__)
@@ -177,6 +178,9 @@ void runServer(int port, std::atomic<bool>& running) {
     uint64_t orig_ts = ((static_cast<uint64_t>(parsed.orig_sec) & 0xFFFFFFFFULL) << 32) | parsed.orig_frac;
 
     uint64_t ntp_now = ntpsync::getCurrentNtpTs();
+    std::ofstream srv_log("D:\\Goutam\\CN\\build\\server_debug.txt", std::ios::app);
+    srv_log << "SERVER: ntp_now=0x" << std::hex << ntp_now << std::dec << "\n";
+    srv_log.close();
     uint64_t transmit_ts = ntp_now;
 
     std::array<uint8_t, 4> ref_id_bytes = {'L', 'O', 'C', 'L'};
@@ -257,6 +261,12 @@ void runClientHeadless(const std::string& host, int port, double skew_ms, double
   uint64_t t2_val = ((static_cast<uint64_t>(parsed.recv_sec) & 0xFFFFFFFFULL) << 32) | parsed.recv_frac;
   uint64_t t3_val = ((static_cast<uint64_t>(parsed.trans_sec) & 0xFFFFFFFFULL) << 32) | parsed.trans_frac;
   uint64_t t4_val = ntpsync::getCurrentNtpTs();
+
+  // Debug output
+  std::cerr << "DEBUG: T1=0x" << std::hex << t1 << std::dec
+            << " T2=0x" << std::hex << t2_val << std::dec
+            << " T3=0x" << std::hex << t3_val << std::dec
+            << " T4=0x" << std::hex << t4_val << std::dec << "\n";
 
   auto [delay_ms, offset_ms] = ntpsync::calculateDelayOffset(t1, t2_val, t3_val, t4_val);
   double total_offset = skew_ms + offset_ms;

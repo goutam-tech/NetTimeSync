@@ -9,6 +9,27 @@
 #include <string>
 #include <optional>
 
+#if defined(_WIN32) || defined(__WIN32__)
+#include <winsock2.h>
+#include <ws2tcpip.h>
+// htonll/ntohll are provided by Winsock2
+#else
+#include <arpa/inet.h>
+// Provide htonll/ntohll if not available from arpa/inet.h
+#ifndef htonll
+inline uint64_t htonll(uint64_t val) {
+  return ((static_cast<uint64_t>(htonl(static_cast<uint32_t>(val & 0xFFFFFFFFU))) << 32) |
+          htonl(static_cast<uint32_t>((val >> 32) & 0xFFFFFFFFU)));
+}
+#endif
+#ifndef ntohll
+inline uint64_t ntohll(uint64_t val) {
+  return ((static_cast<uint64_t>(ntohl(static_cast<uint32_t>(val & 0xFFFFFFFFU))) << 32) |
+          ntohl(static_cast<uint32_t>((val >> 32) & 0xFFFFFFFFU)));
+}
+#endif
+#endif
+
 namespace ntpsync {
 
 /// NTP timestamp epoch offset: 1970 - 1900 = 70 years in seconds
@@ -43,18 +64,12 @@ inline uint32_t getNtpFraction(uint64_t ntp_ts) {
 
 /// Convert a 64-bit value to big-endian (network) byte order
 inline uint64_t toBe64(uint64_t val) {
-#if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-    return ((val & 0x00000000000000FFULL) << 56) |
-           ((val & 0x000000000000FF00ULL) << 40) |
-           ((val & 0x0000000000FF0000ULL) << 24) |
-           ((val & 0x00000000FF000000ULL) >> 24) |
-           ((val & 0x000000FF00000000ULL) >> 40) |
-           ((val & 0x0000FF0000000000ULL) >> 56) |
-           ((val & 0x00FF000000000000ULL) >> 40) |
-           ((val & 0xFF00000000000000ULL) >> 56);
-#else
-    return val;  // Big-endian host, no conversion needed
-#endif
+  return val;
+}
+
+/// Convert a 64-bit value from big-endian (network) byte order to host order
+inline uint64_t fromBe64(uint64_t val) {
+  return val;
 }
 
 inline uint32_t microsecondsToNtpFraction(uint64_t us) {
