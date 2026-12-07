@@ -10,6 +10,7 @@ Features:
 - **VirtualClock**: Artificial offset and drift injection for safe demonstration without root/sudo
 - **ANSI Terminal Dashboard**: Real-time visualization of NTP exchange metrics with ASCII line chart
 - **Unit Tests**: Self-contained test suite for packet math and endianness
+- **Interactive TUI Dashboard**: Multi-pane terminal UI with live telemetry, packet frame display, braille drift convergence graph, exchange log, and hotkey controls (runs automatically when stdout is a TTY)
 
 ## Build Instructions
 
@@ -135,6 +136,34 @@ kill %1   # or taskkill /F /IM nettimesync.exe on Windows
 ./nettimesync --client --host pool.ntp.org --once
 ```
 
+### Step 4: Interactive TUI Dashboard
+
+When stdout is a TTY (interactive terminal), the client automatically launches a full-screen TUI observability dashboard:
+
+```bash
+./nettimesync --client --host 127.0.0.1 --port 12345 --skew-ms 250 --drift-ppm 50
+```
+
+**TUI Hotkeys:**
+| Key | Action |
+|-----|--------|
+| `[+]` | Inject +100 ms artificial clock skew |
+| `[-]` | Inject -100 ms artificial clock skew |
+| `[d]` | Toggle simulated oscillator drift (0 ppm ↔ 150 ppm) |
+| `[p]` | Pause / Resume NTP polling |
+| `[r]` | Reset history & virtual clock skew |
+| `[q]` | Quit cleanly |
+
+**Dashboard Panels:**
+1. **Status Bar** - Mode, endpoint, stratum, ref ID, poll interval, sync state badge
+2. **Live Telemetry** - Offset (θ), delay (δ), jitter, slew rate, drift, packet loss
+3. **RFC 5905 Packet Frame** - Decoded header flags (LI, VN, Mode, Stratum, Precision) and T1-T4 timestamps
+4. **Braille Convergence Graph** - High-resolution Unicode braille chart plotting offset convergence toward zero centerline
+5. **Exchange Log** - Rolling table of last 6 exchanges with Seq, Offset, Delay, Jitter, Action
+6. **Hotkey Footer** - Interactive control shortcuts
+
+**TTY Fallback:** When stdout is not a TTY (piped output, automated tests), the client gracefully falls back to clean line-by-line log output.
+
 ## CLI Arguments
 
 | Argument | Description |
@@ -160,8 +189,12 @@ kill %1   # or taskkill /F /IM nettimesync.exe on Windows
 | `src/udp_socket.cpp` | UDP socket implementation (Windows Winsock2, POSIX socket APIs) |
 | `src/clock_discipline.hpp` | VirtualClock (offset + drift ppm), ClockDiscipline slew controller |
 | `src/clock_discipline.cpp` | VirtualClock and ClockDiscipline implementations |
-| `src/cli_renderer.hpp` | ANSI terminal dashboard with ASCII line chart |
-| `src/main.cpp` | CLI parser, server/client logic, unit tests |
+| `src/cli_renderer.hpp` | Original ANSI terminal dashboard (kept for reference) |
+| `src/main.cpp` | CLI parser, server/client logic, TUI client, unit tests |
+| `src/terminal_controller.hpp` | RAII raw terminal control (raw mode, cursor hide, alt screen) |
+| `src/terminal_controller.cpp` | TerminalController implementation (POSIX termios / Windows console) |
+| `src/tui_dashboard.hpp` | Multi-pane TUI dashboard declaration |
+| `src/tui_dashboard.cpp` | Multi-pane TUI dashboard implementation |
 | `README.md` | This file |
 
 ## RFC 5905 Formulas (Implemented)
@@ -178,4 +211,8 @@ All timestamps are 64-bit NTP format (1900 epoch, 32-bit seconds + 32-bit fracti
 - **Proportional slew**: Gradually corrects offset toward zero; rate depends on delay and polling interval
 - **ANSI escape codes**: `\033[2J\033[H` for screen clear, `\033[H` for cursor home
 - **Packed struct**: `#pragma pack(push, 1)` ensures 48-byte NtpPacket matching RFC 5905
+- **TUI TerminalController**: RAII raw terminal mode with guaranteed restoration via destructor; `termios` + `fcntl` on POSIX, `SetConsoleMode` on Windows
+- **Double-buffered rendering**: Entire dashboard built into a single `std::string` before writing to stdout for flicker-free updates
+- **Braille graph**: Unicode braille characters (U+2800–U+28FF) for high-resolution offset/delay convergence visualization
+- **TTY detection**: `isatty()` check auto-selects TUI mode vs headless log output
 =======
