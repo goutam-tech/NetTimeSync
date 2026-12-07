@@ -1,0 +1,43 @@
+# CMake & Build Directories
+build/*
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+install_manifest.txt
+compile_commands.json
+
+# Compiled Object Files & Libraries
+*.o
+*.obj
+*.lo
+*.slo
+*.ko
+*.a
+*.lib
+*.so
+*.so.*
+*.dylib
+*.dll
+*.pdb
+*.ilk
+*.exp
+
+# Compiled Executables
+*.exe
+*.out
+*.app
+nettimesync
+
+# IDE & Editor Folders
+.vscode/
+.idea/
+.vs/
+*.swp
+*.swo
+*~
+
+# OS Generated Junk
+.DS_Store
+Thumbs.db
